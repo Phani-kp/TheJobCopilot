@@ -50,7 +50,8 @@ class LeverAdapter(JobAdapter):
             description=(j.get("descriptionPlain") or "")[:4000],
         )
 
-    def discover(self, board: str, client: httpx.Client, search_text: str = "") -> list[JobPosting]:
+    def discover(self, board: str, client: httpx.Client, search_text: str = "",
+                 with_description: bool = True) -> list[JobPosting]:
         r = client.get(f"{API}/{board}", params={"mode": "json"})
         r.raise_for_status()
         return [self._to_posting(board, j) for j in r.json()]

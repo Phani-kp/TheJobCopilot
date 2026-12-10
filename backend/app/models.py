@@ -201,7 +201,7 @@ class AppSettings(Base):
     dry_run: Mapped[bool] = mapped_column(Boolean, default=True)
     headless: Mapped[bool] = mapped_column(Boolean, default=True)
     respect_robots_txt: Mapped[bool] = mapped_column(Boolean, default=True)
-    discovery_interval_minutes: Mapped[int] = mapped_column(Integer, default=180)
+    discovery_interval_minutes: Mapped[int] = mapped_column(Integer, default=30)
     sources_enabled: Mapped[dict] = mapped_column(JSON, default=lambda: dict(DEFAULT_SOURCES))
     # Per-source list of company boards to search, e.g. {"greenhouse": ["stripe"], "lever": ["netflix"]}
     source_boards: Mapped[dict] = mapped_column(JSON, default=lambda: {k: [] for k in DEFAULT_SOURCES})

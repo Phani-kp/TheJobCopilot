@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # HTTP Basic auth for the whole app. Required when hosting anywhere but 127.0.0.1.
     auth_username: str = "jobpilot"
     auth_password: str = ""
+    # Also search the built-in list of ~500 company boards (app/data/curated_boards.json).
+    use_curated_boards: bool = True
     # Schedule applied on every start (HH:MM). Equal values = run 24 hours (the default).
     # This overrides what is saved in Settings. To manage the window from the dashboard instead,
     # set JOBPILOT_WINDOW_START and JOBPILOT_WINDOW_END to empty strings.

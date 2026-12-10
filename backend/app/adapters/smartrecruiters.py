@@ -54,7 +54,8 @@ class SmartRecruitersAdapter(JobAdapter):
             extra={"experience_level": (j.get("experienceLevel") or {}).get("label", "")},
         )
 
-    def discover(self, board: str, client: httpx.Client, search_text: str = "") -> list[JobPosting]:
+    def discover(self, board: str, client: httpx.Client, search_text: str = "",
+                 with_description: bool = True) -> list[JobPosting]:
         out: list[JobPosting] = []
         offset = 0
         while True:

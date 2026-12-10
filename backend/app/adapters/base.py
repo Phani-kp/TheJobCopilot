@@ -85,7 +85,8 @@ class JobAdapter(ABC):
     def matches_url(self, url: str) -> bool: ...
 
     @abstractmethod
-    def discover(self, board: str, client: httpx.Client, search_text: str = "") -> list[JobPosting]:
+    def discover(self, board: str, client: httpx.Client, search_text: str = "",
+                 with_description: bool = True) -> list[JobPosting]:
         """Return all open postings on a company board (filtering happens in services.discovery)."""
 
     def fetch_posting(self, url: str, client: httpx.Client) -> Optional[JobPosting]:

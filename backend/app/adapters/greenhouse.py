@@ -84,9 +84,11 @@ class GreenhouseAdapter(JobAdapter):
             extra={"absolute_url": j.get("absolute_url")},
         )
 
-    def discover(self, board: str, client: httpx.Client, search_text: str = "") -> list[JobPosting]:
+    def discover(self, board: str, client: httpx.Client, search_text: str = "",
+                 with_description: bool = True) -> list[JobPosting]:
         company = self._board_name(board, client)
-        r = client.get(f"{API}/{board}/jobs", params={"content": "true"})
+        # Full descriptions make large boards several MB; only fetch them when a keyword filter needs them.
+        r = client.get(f"{API}/{board}/jobs", params={"content": "true"} if with_description else {})
         r.raise_for_status()
         return [self._to_posting(board, company, j) for j in r.json().get("jobs", [])]
 
