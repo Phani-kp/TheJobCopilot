@@ -14,6 +14,11 @@ services:
     envVars:
       - key: JOBPILOT_DATA_DIR
         value: /var/data
+      # Run 24/7 (equal start and end = always open). Applied on every start.
+      - key: JOBPILOT_WINDOW_START
+        value: "00:00"
+      - key: JOBPILOT_WINDOW_END
+        value: "00:00"
       - key: JOBPILOT_AUTH_USERNAME
         value: jobpilot
       # Set this in the Render dashboard. Without it the site (and your personal data) is public.

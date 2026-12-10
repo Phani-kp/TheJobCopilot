@@ -1,7 +1,7 @@
 """Background worker driven by APScheduler.
 
 - `apply_tick` runs every 30 s. It starts at most ONE application at a time and only when
-  can_start_application() allows it (running, inside 09:00-21:00 local, under daily cap,
+  can_start_application() allows it (running, inside the schedule window, under daily cap,
   human-paced delay elapsed). An application that started at 20:59 runs to completion; the
   next tick at 21:00 sees the window closed and the worker sleeps until 09:00.
 - `discovery_tick` runs every 5 min and refreshes job sources every

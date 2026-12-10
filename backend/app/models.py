@@ -193,8 +193,8 @@ class AppSettings(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     timezone: Mapped[str] = mapped_column(String(64), default="America/New_York")
-    window_start: Mapped[str] = mapped_column(String(5), default="09:00")
-    window_end: Mapped[str] = mapped_column(String(5), default="21:00")
+    window_start: Mapped[str] = mapped_column(String(5), default="00:00")
+    window_end: Mapped[str] = mapped_column(String(5), default="00:00")
     daily_cap: Mapped[int] = mapped_column(Integer, default=25)
     min_delay_seconds: Mapped[int] = mapped_column(Integer, default=120)
     max_delay_seconds: Mapped[int] = mapped_column(Integer, default=360)
