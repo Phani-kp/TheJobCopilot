@@ -31,10 +31,11 @@ class Settings(BaseSettings):
     # HTTP Basic auth for the whole app. Required when hosting anywhere but 127.0.0.1.
     auth_username: str = "jobpilot"
     auth_password: str = ""
-    # Optional schedule override applied on every start (HH:MM). Equal values = run 24 hours.
-    # Overrides what is saved in Settings, so leave unset if you want to edit it in the dashboard.
-    window_start: str = ""
-    window_end: str = ""
+    # Schedule applied on every start (HH:MM). Equal values = run 24 hours (the default).
+    # This overrides what is saved in Settings. To manage the window from the dashboard instead,
+    # set JOBPILOT_WINDOW_START and JOBPILOT_WINDOW_END to empty strings.
+    window_start: str = "00:00"
+    window_end: str = "00:00"
 
     @property
     def resolved_data_dir(self) -> Path:
