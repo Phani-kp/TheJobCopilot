@@ -78,8 +78,14 @@ class Worker:
             prev = s.worker_state
             s.worker_state = state
             log_action(db, "worker_state", f"{prev} -> {state}")
+        self.last_gate_reason = ""  # don't show a reason from the previous state
         if state == "running" and prev != "running":
             self.next_allowed_at = None
+            # Check right away instead of waiting up to 30s (and discover if nothing is queued).
+            if self.scheduler.running:
+                now = utcnow()
+                self.scheduler.modify_job("apply_tick", next_run_time=now + timedelta(seconds=1))
+                self.scheduler.modify_job("discovery_tick", next_run_time=now + timedelta(seconds=2))
 
     def status(self) -> dict:
         with session_scope() as db:
@@ -103,7 +109,8 @@ class Worker:
                 "applications_today": applied,
                 "daily_cap": s.daily_cap,
                 "queued": queued,
-                "last_gate_reason": self.last_gate_reason,
+                "last_gate_reason": self.last_gate_reason if self.scheduler.running else (
+                    "background scheduler is not running (check JOBPILOT_ENABLE_SCHEDULER and the server logs)"),
                 "discovery_running": self.discovery_running,
                 "last_discovery_at": s.last_discovery_at.isoformat() + "Z" if s.last_discovery_at else None,
             }
