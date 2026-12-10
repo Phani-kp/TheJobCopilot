@@ -1,0 +1,21 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: jobpilot
+    runtime: docker
+    # A persistent disk (needed to keep the database, resume and screenshots) requires a paid
+    # instance. The free plan also sleeps after 15 idle minutes, which stops the scheduler.
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: jobpilot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: JOBPILOT_DATA_DIR
+        value: /var/data
+      - key: JOBPILOT_AUTH_USERNAME
+        value: jobpilot
+      # Set this in the Render dashboard. Without it the site (and your personal data) is public.
+      - key: JOBPILOT_AUTH_PASSWORD
+        sync: false

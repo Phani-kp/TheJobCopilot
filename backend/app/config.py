@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     user_agent: str = "JobPilot/1.0 (personal job application assistant)"
     enable_scheduler: bool = True
+    # HTTP Basic auth for the whole app. Required when hosting anywhere but 127.0.0.1.
+    auth_username: str = "jobpilot"
+    auth_password: str = ""
 
     @property
     def resolved_data_dir(self) -> Path:
