@@ -68,4 +68,21 @@ def init_db(bind: Engine | None = None) -> None:
     factory = sessionmaker(bind=eng, expire_on_commit=False)
     with factory() as db:
         seed_defaults(db)
+        _apply_window_override(db)
         db.commit()
+
+
+def _apply_window_override(db: Session) -> None:
+    """JOBPILOT_WINDOW_START / JOBPILOT_WINDOW_END from the environment win over the saved schedule."""
+    from .models import AppSettings
+    from .services.schedule import parse_hhmm
+
+    cfg = get_settings()
+    s = db.get(AppSettings, 1)
+    if s is None:
+        return
+    for field in ("window_start", "window_end"):
+        value = getattr(cfg, field).strip()
+        if value:
+            parse_hhmm(value)  # fail fast on a typo
+            setattr(s, field, value)

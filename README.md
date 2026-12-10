@@ -2,7 +2,7 @@
 
 JobPilot is a local, private job-application assistant. It finds jobs on public ATS job boards
 (Greenhouse, Lever, Ashby, SmartRecruiters, Workday) and fills in applications using **only**
-your saved profile and Q&A bank. It runs **only between 09:00 and 21:00** in your timezone and
+your saved profile and Q&A bank. It runs **24/7 by default** (or within a schedule window you set) and
 **never** applies to companies on your block list.
 
 * Everything runs on your machine (`127.0.0.1`). It sends no analytics, and your data stays in `backend/data/`.
@@ -109,7 +109,7 @@ running and inside the window. You can also click **Discover now**.
 
 1. Fill in your profile and upload your resume.
 2. Add a few boards and click **Save & discover now**.
-3. On the **Dashboard**, click **▶ Start**. Applications only start inside the 09:00–21:00 window.
+3. On the **Dashboard**, click **▶ Start**. Applications start right away (24/7 by default) unless you set a schedule window in Settings.
 4. Open a job to see each field filled, where the answer came from (`profile:<field>` or
    `qa:<id>`), its screenshots (`before_submit`, `needs_review`, `captcha`…), and the full log.
 5. Answer the questions in **Needs Review**. They're saved to your Q&A bank and the job is
@@ -133,7 +133,7 @@ Tick *Dry run* again at any time to go back.
 | **Block list** (NVIDIA, Amazon, Google, Facebook/Meta, Microsoft, CVS Health and their brands) | Checked (1) when a job is found, (2) before the browser opens it, and (3) right before Submit. Check 3 also uses the company name shown on the page and the final URL after redirects. Editing the list re-checks queued jobs. Every skip is logged as **"Blocked company"**. `backend/app/services/blocklist.py` |
 | Name normalization | lowercase, strip accents/punctuation/`.com`, strip Inc, LLC, Corp, Ltd, Corporation, Co, PLC… |
 | Matching | **exact**: company equals the name or an alias. **word** (default for the seeded list): also blocks names containing the primary name as whole words ("Google Cloud"), never partial words ("Amazonas Consulting" is allowed). Aliases are always exact-only because several are ordinary words (Ring, Meta…). Domains match the domain and its subdomains. ATS board slugs (`boards.greenhouse.io/twitch`) are matched too. |
-| 09:00–21:00 only | Before starting *each* application. An application in progress at 21:00 finishes cleanly, and no new one starts. `services/schedule.py`, `services/worker.py` |
+| Schedule window (24/7 by default; equal start and end = always open; `JOBPILOT_WINDOW_START`/`_END` env vars override Settings on every start) | Before starting *each* application. An application in progress when the window closes finishes cleanly, and no new one starts. `services/schedule.py`, `services/worker.py` |
 | Daily cap (25) + random 2–6 min delay | `can_start_application()` in `services/schedule.py`. Applied and dry-run applications both count toward the cap. |
 | Never apply twice | Dedupe by canonical URL (tracking params and `/apply` removed), or by the same normalized company + title. `services/dedupe.py` |
 | Retry at most once | Failures *before* Submit are retried once. If Submit was clicked but no confirmation was recognised, the job goes to Manual Action and is **never** retried automatically (to avoid applying twice). |

@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     user_agent: str = "JobPilot/1.0 (personal job application assistant)"
     enable_scheduler: bool = True
+    # HTTP Basic auth for the whole app. Required when hosting anywhere but 127.0.0.1.
+    auth_username: str = "jobpilot"
+    auth_password: str = ""
+    # Optional schedule override applied on every start (HH:MM). Equal values = run 24 hours.
+    # Overrides what is saved in Settings, so leave unset if you want to edit it in the dashboard.
+    window_start: str = ""
+    window_end: str = ""
 
     @property
     def resolved_data_dir(self) -> Path:

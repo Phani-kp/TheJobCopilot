@@ -139,6 +139,11 @@ def run_discovery(db: Session) -> dict:
     matcher = matcher_from_db(db)
     stats = {"found": 0, "matched": 0, "queued": 0, "blocked": 0, "duplicate": 0, "errors": []}
     search_text = " ".join(filters.keywords[:1] or filters.titles[:1])
+    enabled = {n for n, on in (s.sources_enabled or {}).items() if on}
+    if not any(str(b).strip() for n in enabled for b in ((s.source_boards or {}).get(n) or [])):
+        log_action(db, "discovery_error",
+                   "No company boards configured for any enabled source; add boards on Search & Queue",
+                   level="WARNING")
     with http_client() as client:
         for name, adapter in ADAPTERS.items():
             if not (s.sources_enabled or {}).get(name):
