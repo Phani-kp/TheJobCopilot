@@ -42,6 +42,15 @@ export const STATUS = {
   failed: { label: 'Failed', cls: 'bg-red-100 text-red-700' },
 }
 
+// Job posting date as "Nov 19, 2026 · 21d ago".
+export function fmtPosted(v) {
+  if (!v) return '—'
+  const d = new Date(String(v).endsWith('Z') || String(v).includes('+') ? v : v + 'Z')
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000)
+  const ago = days <= 0 ? 'today' : days === 1 ? '1d ago' : `${days}d ago`
+  return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} · ${ago}`
+}
+
 export function fmtDate(v) {
   if (!v) return ''
   const d = new Date(String(v).endsWith('Z') || String(v).includes('+') ? v : v + 'Z')

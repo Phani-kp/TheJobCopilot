@@ -69,10 +69,12 @@ def export_csv(
 ):
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["id", "company", "title", "location", "workplace", "source", "status", "reason", "discovered_at_utc",
+    w.writerow(["id", "company", "title", "location", "workplace", "source", "status", "reason", "posted_at_utc",
+                "discovered_at_utc",
                 "finished_at_utc", "url"])
     for j in _filtered(db, status, date_from, date_to, q).all():
         w.writerow([j.id, j.company, j.title, j.location, j.workplace_type, j.source, j.status, j.status_reason,
+                    j.posted_at.isoformat() if j.posted_at else "",
                     j.discovered_at.isoformat() if j.discovered_at else "",
                     j.finished_at.isoformat() if j.finished_at else "", j.url])
     buf.seek(0)

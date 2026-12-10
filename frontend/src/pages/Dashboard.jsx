@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, fmtDate, STATUS } from '../api'
+import { api, fmtDate, fmtPosted, STATUS } from '../api'
 import { useToast } from '../App'
 import { Modal, PageHeader, StatusBadge } from '../components/ui'
 
@@ -214,7 +214,7 @@ export default function Dashboard() {
             <thead className="bg-slate-50">
               <tr>
                 <th className="th">Company</th><th className="th">Title</th><th className="th">Location</th><th className="th">Source</th>
-                <th className="th">Status</th><th className="th">Date</th><th className="th">Link</th><th className="th">Shot</th>
+                <th className="th">Status</th><th className="th">Posted</th><th className="th">Updated</th><th className="th">Link</th><th className="th">Shot</th>
               </tr>
             </thead>
             <tbody>
@@ -225,6 +225,7 @@ export default function Dashboard() {
                   <td className="td text-slate-500">{j.location}{j.workplace_type ? ` · ${j.workplace_type}` : ''}</td>
                   <td className="td text-slate-500">{j.source}</td>
                   <td className="td"><StatusBadge status={j.status} /></td>
+                  <td className="td whitespace-nowrap text-slate-700" title={j.posted_at ? 'Posted on the company job board' : 'The job board did not publish a date'}>{fmtPosted(j.posted_at)}</td>
                   <td className="td whitespace-nowrap text-slate-500">{fmtDate(j.finished_at || j.discovered_at)}</td>
                   <td className="td"><a className="text-indigo-600 hover:underline" href={j.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>open ↗</a></td>
                   <td className="td">
