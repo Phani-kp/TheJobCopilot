@@ -103,6 +103,8 @@ def seed_defaults(db: Session) -> None:
     if not any(str(b).strip() for boards in (s.source_boards or {}).values() for b in (boards or [])):
         s.source_boards = {k: list(v) for k, v in DEFAULT_BOARDS.items()}
         s.last_discovery_at = None  # discover again now instead of after the interval
+    if s.discovery_interval_minutes in (None, 180):  # old default; check for new postings every 30 min
+        s.discovery_interval_minutes = 30
     search = s.search or {}
     if not search.get("titles") and not search.get("keywords"):
         s.search = {**search, **DEFAULT_SEARCH_FILTERS}

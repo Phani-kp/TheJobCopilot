@@ -1,9 +1,14 @@
 """Job discovery: query enabled sources, filter, block-list check, dedupe, queue."""
 from __future__ import annotations
 
+import json
+import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -16,6 +21,9 @@ from ..utils import normalize_text, utcnow
 from .actionlog import log_action
 from .blocklist import BlockListMatcher, matcher_from_db, normalize_company
 from .dedupe import canonicalize_url, find_duplicate, make_dedupe_key
+
+log = logging.getLogger("jobpilot.discovery")
+DISCOVERY_WORKERS = 8  # parallel board requests; polite to the public APIs
 
 EXPERIENCE_KEYWORDS: dict[str, list[str]] = {
     "intern": ["intern", "internship", "co op", "coop"],
@@ -133,44 +141,80 @@ def ingest_posting(
     return "queued", job
 
 
+CURATED_PATH = Path(__file__).resolve().parent.parent / "data" / "curated_boards.json"
+
+
+@lru_cache
+def curated_boards() -> dict[str, list[str]]:
+    """Built-in list of ~500 public company boards with Data Engineer roles (app/data/curated_boards.json)."""
+    try:
+        return json.loads(CURATED_PATH.read_text(encoding="utf-8")).get("boards", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def boards_to_search(s: AppSettings) -> list[tuple[str, str]]:
+    """(source, board) pairs: the user's boards first, then the curated list when it is enabled."""
+    enabled = {n for n, on in (s.sources_enabled or {}).items() if on and n in ADAPTERS}
+    pairs: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    lists = [s.source_boards or {}]
+    if get_settings().use_curated_boards:
+        lists.append(curated_boards())
+    for boards_by_source in lists:
+        for name in ADAPTERS:
+            if name not in enabled:
+                continue
+            for board in boards_by_source.get(name) or []:
+                key = (name, str(board).strip())
+                if key[1] and key not in seen:
+                    seen.add(key)
+                    pairs.append(key)
+    return pairs
+
+
 def run_discovery(db: Session) -> dict:
     s = db.get(AppSettings, 1)
     filters = SearchFilters.from_dict(s.search)
     matcher = matcher_from_db(db)
-    stats = {"found": 0, "matched": 0, "queued": 0, "blocked": 0, "duplicate": 0, "errors": []}
+    stats = {"found": 0, "matched": 0, "queued": 0, "blocked": 0, "duplicate": 0, "boards": 0, "errors": []}
     search_text = " ".join(filters.keywords[:1] or filters.titles[:1])
-    enabled = {n for n, on in (s.sources_enabled or {}).items() if on}
-    if not any(str(b).strip() for n in enabled for b in ((s.source_boards or {}).get(n) or [])):
+    pairs = boards_to_search(s)
+    stats["boards"] = len(pairs)
+    if not pairs:
         log_action(db, "discovery_error",
                    "No company boards configured for any enabled source; add boards on Search & Queue",
                    level="WARNING")
-    with http_client() as client:
-        for name, adapter in ADAPTERS.items():
-            if not (s.sources_enabled or {}).get(name):
+
+    def fetch(pair: tuple[str, str]):
+        name, board = pair
+        try:
+            return pair, ADAPTERS[name].discover(board, client, search_text=search_text,
+                                                 with_description=bool(filters.keywords)), None
+        except Exception as exc:  # noqa: BLE001
+            return pair, [], exc
+
+    with http_client() as client, ThreadPoolExecutor(max_workers=DISCOVERY_WORKERS) as pool:
+        # Network calls run in parallel; database writes stay on this thread.
+        for (name, board), postings, exc in pool.map(fetch, pairs):
+            if exc is not None:
+                msg = f"{name}/{board}: {exc}"
+                stats["errors"].append(msg)
+                log.warning("discovery error %s", msg)
                 continue
-            for board in (s.source_boards or {}).get(name, []) or []:
-                board = board.strip()
-                if not board:
+            stats["found"] += len(postings)
+            for p in postings:
+                ok, _ = matches_filters(p, filters)
+                if not ok:
                     continue
-                try:
-                    postings = adapter.discover(board, client, search_text=search_text)
-                except Exception as exc:  # noqa: BLE001
-                    msg = f"{name}/{board}: {exc}"
-                    stats["errors"].append(msg)
-                    log_action(db, "discovery_error", msg, level="WARNING")
-                    continue
-                stats["found"] += len(postings)
-                for p in postings:
-                    ok, _ = matches_filters(p, filters)
-                    if not ok:
-                        continue
-                    stats["matched"] += 1
-                    outcome, _ = ingest_posting(db, p, matcher)
-                    stats[outcome] += 1
-                db.commit()
+                stats["matched"] += 1
+                outcome, _ = ingest_posting(db, p, matcher)
+                stats[outcome] += 1
+            db.commit()
     s.last_discovery_at = utcnow()
     log_action(db, "discovery_complete", "Discovery finished", **{k: v for k, v in stats.items() if k != "errors"},
-               errors=len(stats["errors"]))
+               errors=len(stats["errors"]),
+               error_samples=stats["errors"][:5])
     db.commit()
     return stats
 

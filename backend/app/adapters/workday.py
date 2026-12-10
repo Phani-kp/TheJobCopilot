@@ -53,7 +53,8 @@ class WorkdayAdapter(JobAdapter):
             raise ValueError("Workday board must look like '<tenant>.wd5.myworkdayjobs.com/<Site>'")
         return host, host.split(".")[0], parts[0]
 
-    def discover(self, board: str, client: httpx.Client, search_text: str = "") -> list[JobPosting]:
+    def discover(self, board: str, client: httpx.Client, search_text: str = "",
+                 with_description: bool = True) -> list[JobPosting]:
         host, tenant, site = self.split_board(board)
         out: list[JobPosting] = []
         offset = 0
