@@ -235,3 +235,12 @@ def test_helpers():
 def test_country_of_residence_question():
     f = ff("What is your current country of residence?", "combobox", options=["Canada", "United States", "Mexico"])
     assert answer(f).option == "United States"
+
+
+def test_combobox_search_variants():
+    from app.automation.filler import search_variants
+
+    assert search_variants("Saint Louis University") == ["Saint Louis University", "St. Louis University"]
+    assert "Saint Louis University" in search_variants("St. Louis University")
+    assert search_variants("Stanford University") == ["Stanford University"]  # no false "St" match
+    assert "Arts and Sciences" in search_variants("Arts & Sciences")
