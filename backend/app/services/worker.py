@@ -138,7 +138,8 @@ class Worker:
                 job = (
                     db.query(Job)
                     .filter(Job.status == JobStatus.QUEUED)
-                    .order_by(Job.priority.desc(), Job.discovered_at.asc())
+                    # Newest postings first: early applicants get seen first. Undated postings go last.
+                    .order_by(Job.priority.desc(), Job.posted_at.is_(None), Job.posted_at.desc(), Job.discovered_at.asc())
                     .first()
                 )
                 if job is None:
