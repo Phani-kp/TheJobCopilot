@@ -1,0 +1,28 @@
+# Netlify serves only the dashboard. The backend (API, worker, database) runs on Render
+# (see render.yaml); Netlify forwards API and screenshot requests to it.
+# If your Render service has a different URL, change it in the two proxy rules below.
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://thejobcopilot.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/screenshots/*"
+  to = "https://thejobcopilot.onrender.com/screenshots/:splat"
+  status = 200
+  force = true
+
+# Single-page app: send every other path to the dashboard.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
